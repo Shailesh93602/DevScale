@@ -15,6 +15,7 @@ import type React from 'react';
 export const metadata: Metadata = {
   title: 'Log in',
   description: 'Log in to EduScale.',
+  robots: { index: false, follow: true },
 };
 
 export default function LoginLayout({

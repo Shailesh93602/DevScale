@@ -15,6 +15,7 @@ import type React from 'react';
 export const metadata: Metadata = {
   title: 'Create account',
   description: 'Create your EduScale account.',
+  robots: { index: false, follow: true },
 };
 
 export default function RegisterLayout({
