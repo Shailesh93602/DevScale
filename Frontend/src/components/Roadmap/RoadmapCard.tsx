@@ -357,7 +357,7 @@ export const RoadmapCard = ({
                 <Badge
                   key={tag}
                   variant="secondary"
-                  className="bg-primary/10 text-primary hover:bg-primary/20"
+                  className="bg-primary/10 text-purple hover:bg-primary/20"
                 >
                   {tag.trim()}
                 </Badge>
