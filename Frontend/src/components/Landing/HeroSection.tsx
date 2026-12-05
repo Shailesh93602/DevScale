@@ -1,11 +1,17 @@
 import React from 'react';
-import { motion, MotionValue } from 'framer-motion';
+import dynamic from 'next/dynamic';
+import { motion, MotionValue, useReducedMotion } from 'framer-motion';
 import { FaArrowRight } from 'react-icons/fa';
 import { useSelector } from 'react-redux';
-import ParticlesBackground from '../AnimatedBackground/ParticlesBackground';
 import { BRANDING } from '@/constants';
 import { CustomLink } from '@/components/ui/custom-link';
 import { battleCopy } from '@/lib/battle-claims';
+
+// Decorative, so it loads after hydration instead of riding in the first bundle.
+const ParticlesBackground = dynamic(
+  () => import('../AnimatedBackground/ParticlesBackground'),
+  { ssr: false },
+);
 
 interface HeroSectionProps {
   heroY: MotionValue<number>;
@@ -22,6 +28,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
     (state: { user: { isAuthenticated: boolean } }) =>
       state?.user?.isAuthenticated,
   );
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.section
@@ -29,14 +36,17 @@ const HeroSection: React.FC<HeroSectionProps> = ({
       style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
     >
       {/* Modern interactive particles background */}
-      <div className="absolute inset-0 z-0">
-        <ParticlesBackground />
-      </div>
+      {!reduceMotion && (
+        <div className="absolute inset-0 z-0">
+          <ParticlesBackground />
+        </div>
+      )}
 
       <div className="container relative z-10 mx-auto max-w-6xl">
+        {/* No opacity in `initial`: hidden text is not painted, so LCP waited for hydration. */}
         <motion.h1
-          initial={{ translateY: 30, opacity: 0 }}
-          animate={{ translateY: 0, opacity: 1 }}
+          initial={{ translateY: 30 }}
+          animate={{ translateY: 0 }}
           transition={{ duration: 0.8, delay: 0.3 }}
           className="mb-6 text-5xl font-extrabold tracking-tight text-primary md:text-7xl"
         >
@@ -45,8 +55,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({
         </motion.h1>
 
         <motion.p
-          initial={{ translateY: 30, opacity: 0 }}
-          animate={{ translateY: 0, opacity: 1 }}
+          initial={{ translateY: 30 }}
+          animate={{ translateY: 0 }}
           transition={{ duration: 0.8, delay: 0.5 }}
           className="mx-auto mb-10 max-w-3xl text-lg text-foreground/90 md:text-xl"
         >

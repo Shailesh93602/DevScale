@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ params: new URLSearchParams() }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => h.params }));
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 vi.mock('@/app/auth/actions', () => ({
   login: async () => ({ success: true }),
 }));
@@ -12,7 +12,14 @@ import LoginForm from './index';
 const assign = vi.fn();
 
 async function loginWith(callbackUrl: string) {
-  h.params = new URLSearchParams({ callbackUrl });
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: {
+      ...window.location,
+      assign,
+      search: `?${new URLSearchParams({ callbackUrl })}`,
+    },
+  });
   render(<LoginForm />);
   fireEvent.change(screen.getByLabelText('Email'), {
     target: { value: 'student@example.com' },
@@ -50,5 +57,10 @@ describe('LoginForm post-login redirect', () => {
 
   it('never returns to an auth page', async () => {
     expect(await loginWith('/auth/register')).toBe('/dashboard');
+  });
+
+  it('does not use useSearchParams (it sent /auth/login to the client-only Suspense fallback)', () => {
+    const src = readFileSync(join(__dirname, 'index.tsx'), 'utf8');
+    expect(src).not.toMatch(/useSearchParams\(/);
   });
 });

@@ -7,12 +7,10 @@ import { loginSchema, LoginFormData } from '@/lib/validations';
 import Link from 'next/link';
 import PasswordInput from '@/components/PasswordInput';
 import { login } from '@/app/auth/actions';
-import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { safeRedirectPath } from '@/lib/safe-redirect';
 
 const LoginForm = () => {
-  const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -37,7 +35,10 @@ const LoginForm = () => {
 
     if (response?.success) {
       const callbackUrl = safeRedirectPath(
-        searchParams.get('callbackUrl'),
+        // Read at submit, not via useSearchParams: that hook made the static page bail out of SSR.
+        new URLSearchParams(globalThis.window.location.search).get(
+          'callbackUrl',
+        ),
         '/dashboard',
       );
 
