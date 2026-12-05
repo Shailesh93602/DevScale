@@ -1,9 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site-url';
-import {
-  AUTH_REQUIRED_ROUTE_PREFIXES,
-  GUEST_ONLY_ROUTE_PREFIXES,
-} from '@/lib/public-routes';
+import { AUTH_REQUIRED_ROUTE_PREFIXES } from '@/lib/public-routes';
 
 const BASE = SITE_URL;
 
@@ -19,9 +16,9 @@ const BASE = SITE_URL;
  * Derived from the route classifier for the same reason the sitemap is: the
  * hand-maintained version of this list drifted the moment a route changed side.
  */
-const GATED = [...AUTH_REQUIRED_ROUTE_PREFIXES, ...GUEST_ONLY_ROUTE_PREFIXES]
-  .map((p) => `${p}/`)
-  .sort();
+// No trailing slash: robots rules are prefixes, and `/dashboard/` never matched `/dashboard`.
+// /auth/* pages answer 200, so they carry noindex instead (NOINDEX_PATHS); the callback redirects.
+const GATED = [...AUTH_REQUIRED_ROUTE_PREFIXES, '/auth/callback'].sort();
 
 /**
  * Pages that should not be INDEXED are deliberately NOT listed here.
@@ -49,6 +46,11 @@ const DISALLOW = ['/api/', ...GATED];
  * page's metadata; listed here so one test can check they agree.
  */
 export const NOINDEX_PATHS = [
+  '/auth/forgot-password',
+  '/auth/login',
+  '/auth/register',
+  '/auth/reset-password',
+  '/auth/verify-email',
   '/error',
   '/quiz',
   '/sentry-example-page',

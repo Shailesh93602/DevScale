@@ -5,6 +5,7 @@ import type React from 'react';
 export const metadata: Metadata = {
   title: 'Choose a new password',
   description: 'Set a new password for your EduScale account.',
+  robots: { index: false, follow: true },
 };
 
 export default function ResetPasswordLayout({

@@ -148,7 +148,7 @@ export default function PricingPage() {
             }`}
           >
             <div className="mb-8">
-              <h3 className="mb-2 text-2xl font-bold">{plan.name}</h3>
+              <h2 className="mb-2 text-2xl font-bold">{plan.name}</h2>
               <p className="min-h-16 text-sm text-muted-foreground">
                 {plan.description}
               </p>

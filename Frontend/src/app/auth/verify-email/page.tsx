@@ -1,3 +1,10 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Check your email',
+  robots: { index: false, follow: true },
+};
+
 /**
  * Post-signup "check your inbox" page. It used to install any
  * access_token/refresh_token found in the query string as the browser session.

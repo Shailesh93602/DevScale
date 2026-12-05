@@ -41,6 +41,7 @@ export default function FAQContent() {
                 onClick={() => handleToggle(index)}
                 aria-expanded={activeIndex === index}
                 aria-controls={`faq-answer-${faq.id}`}
+                id={`faq-question-${faq.id}`}
               >
                 {faq.question}
                 <FiChevronDown
@@ -52,6 +53,8 @@ export default function FAQContent() {
               <div
                 id={`faq-answer-${faq.id}`}
                 role="region"
+                aria-labelledby={`faq-question-${faq.id}`}
+                aria-hidden={activeIndex !== index}
                 className={`overflow-hidden transition-all duration-300 ${
                   activeIndex === index
                     ? 'max-h-96 pb-4 opacity-100'

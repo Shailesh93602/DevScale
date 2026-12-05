@@ -15,6 +15,7 @@ import type React from 'react';
 export const metadata: Metadata = {
   title: 'Reset password',
   description: 'Reset your EduScale password.',
+  robots: { index: false, follow: true },
 };
 
 export default function ForgotPasswordLayout({

@@ -61,7 +61,7 @@ const fadeUp = {
 
 export default function About() {
   return (
-    <main className="min-h-screen overflow-hidden bg-background selection:bg-primary/30">
+    <div className="min-h-screen overflow-hidden bg-background selection:bg-primary/30">
       {/* Hero Section */}
       <section className="relative px-6 pb-20 pt-32 lg:pb-32 lg:pt-48">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background opacity-80" />
@@ -80,9 +80,10 @@ export default function About() {
             </div>
           </motion.div>
 
+          {/* No opacity in `initial` on the hero text: hidden text delayed LCP to hydration. */}
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
             className="mb-8 text-5xl font-bold leading-[1.1] tracking-tight text-foreground md:text-7xl"
           >
@@ -99,8 +100,8 @@ export default function About() {
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
             className="mx-auto max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl"
           >
@@ -273,6 +274,6 @@ export default function About() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

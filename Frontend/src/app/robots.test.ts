@@ -15,23 +15,30 @@ const asList = (v: string | string[] | undefined) =>
   v === undefined ? [] : Array.isArray(v) ? v : [v];
 
 describe('robots.txt', () => {
-  it('blocks every auth-gated area', () => {
+  // robots.txt rules are plain prefixes: `/dashboard/` does not block `/dashboard`.
+  const blockedBy = (path: string) => DISALLOW.some((d) => path.startsWith(d));
+
+  it('blocks every auth-gated area, the bare path included', () => {
     for (const p of [
-      '/dashboard/',
-      '/admin/',
-      '/profile/',
-      '/settings/',
-      '/auth/',
+      '/dashboard',
+      '/dashboard/x',
+      '/admin',
+      '/profile',
+      '/settings',
+      '/auth/callback',
     ])
-      expect(DISALLOW).toContain(p);
+      expect(blockedBy(p), p).toBe(true);
+  });
+
+  it('leaves the /auth pages crawlable so their noindex can be read', () => {
+    for (const p of ['/auth/login', '/auth/register', '/auth/forgot-password'])
+      expect(blockedBy(p), p).toBe(false);
   });
 
   it('does not block anything the sitemap advertises', () => {
     // The two files disagreeing is the worst outcome of all: telling Google to
     // crawl a URL and forbidding it in the same breath.
-    const blocked = SITEMAP_PATHS.filter((p) =>
-      DISALLOW.some((d) => d !== '/' && p.startsWith(d.replace(/\/$/, ''))),
-    );
+    const blocked = SITEMAP_PATHS.filter(blockedBy);
     expect(blocked).toEqual([]);
   });
 

@@ -34,9 +34,9 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div>
-            <h3 className="gradient-text mb-3 inline-block text-base font-bold">
+            <h2 className="gradient-text mb-3 inline-block text-base font-bold">
               {companyInfo.name}
-            </h3>
+            </h2>
             <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
               {companyInfo.description}
             </p>
@@ -58,9 +58,9 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
               Quick Links
-            </h3>
+            </h2>
             <ul className="space-y-2">
               {quickLinks.map((link) => (
                 <li key={link.name}>
@@ -77,9 +77,9 @@ export default function Footer() {
 
           {/* Resources */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
               Resources
-            </h3>
+            </h2>
             <ul className="space-y-2">
               {resourceLinks.map((link) => (
                 <li key={link.name}>
@@ -96,9 +96,9 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
               Contact
-            </h3>
+            </h2>
             <ul className="space-y-2">
               {contactInfo.map((item) => (
                 <li key={item.id} className="text-sm text-muted-foreground">

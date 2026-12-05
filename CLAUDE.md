@@ -168,6 +168,14 @@ new Redis is the only fix.
 
 ---
 
+### 2026-12-05 — SEO / a11y / performance / security audit (branch `fix/audit-2026-12`, not merged)
+
+| Item | Files | Status |
+|------|-------|--------|
+| Frontend sent no security headers (framing, nosniff, referrer); now served from `next.config.mjs` `headers()`, CSP limited to non-loading directives. High prod advisories in both apps closed without `npm audit fix` (which added a critical `cross-spawn`); `next` 16.4.6; `engine.io-client → ws ^8.23.0` override. robots rules lost the trailing slash that left `/dashboard` etc. unblocked; `/auth/*` pages are `noindex` instead of Disallowed. `/auth/login` SSR'd only the loader (GuestGuard during `loading` + `useSearchParams` bailout); hero text SSR'd at opacity 0; particles deferred. Dark roadmap tag contrast 4.31 → 6.67, heading order, duplicate `<main>`, FAQ regions. Numbers, dismissals and open items: `docs/AUDIT-2026-12.md` | `Frontend/next.config.mjs`, `Frontend/src/lib/security-headers*`, `Frontend/src/app/robots{,.test}.ts`, `Frontend/src/app/auth/**`, `Frontend/src/components/{guards,Landing,Roadmap,Footer}/**`, `Frontend/src/app/{about,faq,pricing}/*`, both `package.json`/lockfiles, `docs/AUDIT-2026-12.md` | ⏳ Branch pushed |
+
+---
+
 ## Remaining P0 Blockers (as of end of Session 3)
 
 ### Phase 1 — Infrastructure

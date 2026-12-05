@@ -175,6 +175,9 @@
   "overrides": {
     "sanitize-html": {
       "htmlparser2": "^10.1.0"
+    },
+    "engine.io-client": {
+      "ws": "^8.23.0"
     }
   }
 }

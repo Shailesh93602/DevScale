@@ -171,9 +171,9 @@ export function GuestGuard({
     }
   }, [status, isAuthenticated, router, redirectTo]);
 
-  if (status === 'loading' || isAuthenticated) {
-    // Show loader while checking auth AND while awaiting redirect to dashboard.
-    // Avoids a flash of the login form after a successful login.
+  // Loader only while a redirect is pending. The middleware already sends signed-in visitors
+  // away, so hiding the form during 'loading' only left the server HTML without it (LCP, CLS).
+  if (isAuthenticated) {
     return <Loader type="SiteLoader" />;
   }
 

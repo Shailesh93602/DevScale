@@ -14,7 +14,7 @@ jobs:
   # ─── Backend ──────────────────────────────────────────────────────────────
   backend-audit:
     name: Backend — security audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # BLOCKING, and it audits what actually SHIPS (--omit=dev).
     #
     # This used to be `continue-on-error: true` running a full-tree audit, and
@@ -54,7 +54,7 @@ jobs:
   # ─── Repository-wide ──────────────────────────────────────────────────────
   secret-files:
     name: No credential-bearing files
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # No install step: the check is dependency-free Node and git, and it needs
     # to be able to run on a bare checkout of any branch.
     #
@@ -74,7 +74,7 @@ jobs:
 
   backend-lint:
     name: Backend — lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Backend
@@ -99,7 +99,7 @@ jobs:
   # missed, which is exactly how the drift accumulated unnoticed.
   backend-format:
     name: Backend — format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Backend
@@ -120,7 +120,7 @@ jobs:
 
   frontend-format:
     name: Frontend — format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Frontend
@@ -141,7 +141,7 @@ jobs:
 
   backend-typecheck:
     name: Backend — typecheck
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Backend
@@ -178,7 +178,7 @@ jobs:
 
   backend-test:
     name: Backend — unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     #
     # 143 backend tests existed and NONE of them ran in CI. The pipeline was
     # audit + lint + typecheck + build only, so a change could break every
@@ -261,7 +261,7 @@ jobs:
 
   backend-build:
     name: Backend — build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [backend-lint, backend-typecheck]
     defaults:
       run:
@@ -291,7 +291,7 @@ jobs:
   # ─── Frontend ─────────────────────────────────────────────────────────────
   frontend-audit:
     name: Frontend — security audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # BLOCKING against production deps — see the backend-audit note.
     defaults:
       run:
@@ -318,7 +318,7 @@ jobs:
 
   frontend-test:
     name: Frontend — unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Added with the backend job for the same reason: the vitest suite landed
     # in #5 and nothing ran it. Small now, which is exactly when to wire it up —
     # a suite that has never been enforced grows stale silently.
@@ -342,7 +342,7 @@ jobs:
 
   frontend-build:
     name: Frontend — build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Frontend
@@ -386,7 +386,7 @@ jobs:
   # against placeholder env values. Verified locally: 22 passed with no backend.
   frontend-a11y:
     name: Frontend — WCAG 2.1 AA (public routes)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Frontend
@@ -445,7 +445,7 @@ jobs:
   # Backend/.env, which this suite must never trigger.
   frontend-public:
     name: Frontend — anonymous read-only view
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Frontend
@@ -496,7 +496,7 @@ jobs:
   # set. A gate that is red on arrival gets disabled rather than fixed.
   frontend-vitals:
     name: Frontend — Web Vitals & budgets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: Frontend
