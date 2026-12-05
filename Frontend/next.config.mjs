@@ -3,6 +3,7 @@ import {
   legacyRedirects,
   retiredPageRedirects,
 } from './src/lib/legacy-redirects.mjs';
+import { securityHeaderRoutes } from './src/lib/security-headers.mjs';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -25,6 +26,10 @@ const nextConfig = {
   // shell and /register with a 404. See src/lib/legacy-redirects.mjs.
   async redirects() {
     return [...legacyRedirects, ...retiredPageRedirects];
+  },
+  // See src/lib/security-headers.mjs.
+  async headers() {
+    return securityHeaderRoutes;
   },
   eslint: {
     ignoreDuringBuilds: true,
