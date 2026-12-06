@@ -23,6 +23,12 @@ interface EmailData {
 const emailQueue = new Queue('email-queue', REDIS_URL);
 const emailDLQ = new Queue('email-dlq', REDIS_URL);
 
+// Log lines carry job ids and the error text only: job.data holds the
+// recipient and the body (a verification link's token), and an SMTP rejection
+// quotes the recipient in its message.
+const redactAddresses = (text: string): string =>
+  text.replace(/[^\s<>"'@]+@[^\s<>"'@]+/g, '[address]');
+
 // Bounded because this runs inside a Bull processor and holds the worker's
 // concurrency slot while it waits: one slow mail server stalls the entire email
 // queue behind a single message, and `attempts: 3` makes it do so three times.
@@ -65,7 +71,9 @@ emailQueue.process(async (job) => {
     logger.info(`Email sent: ${info.messageId}`);
     await trackEmailDelivery(to, subject, 'delivered');
   } catch (error) {
-    logger.error(`Error sending email (Job ${job.id}):`, error);
+    logger.error(
+      `Error sending email (Job ${job.id}): ${redactAddresses(String((error as Error)?.message ?? error))}`
+    );
     await trackEmailDelivery(to, subject, 'failed');
     throw error;
   }
@@ -75,27 +83,32 @@ emailQueue.process(async (job) => {
 emailQueue.on('failed', async (job, error) => {
   if (job.attemptsMade >= (job.opts.attempts || 1)) {
     logger.error(
-      `Job ${job.id} definitively failed. Moving to DLQ. Error: ${error.message}`
+      `Job ${job.id} definitively failed. Moving to DLQ. Error: ${redactAddresses(error.message)}`
     );
     await emailDLQ.add({
       originalJobId: job.id,
       data: job.data,
       error: error.message,
+      attemptsMade: job.attemptsMade,
       failedAt: new Date(),
     });
   } else {
     logger.warn(
-      `Job ${job.id} failed (${job.attemptsMade} attempts). Retrying... Error: ${error.message}`
+      `Job ${job.id} failed (${job.attemptsMade} attempts). Retrying... Error: ${redactAddresses(error.message)}`
     );
   }
 });
 
 // Process DLQ (just for logging/alerting — manual intervention required)
 emailDLQ.process(async (job) => {
-  logger.error(
-    'CRITICAL: Email in Dead-Letter Queue requires review:',
-    job.data
-  );
+  const { originalJobId, error, attemptsMade, failedAt } = job.data;
+  logger.error('CRITICAL: Email in Dead-Letter Queue requires review', {
+    dlqJobId: job.id,
+    originalJobId,
+    attemptsMade,
+    failedAt,
+    error: redactAddresses(String(error)),
+  });
   // Optional: Send alert to admin
 });
 

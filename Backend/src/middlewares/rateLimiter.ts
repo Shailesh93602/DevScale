@@ -63,25 +63,27 @@ export const createRateLimiter = (
     }
 
     const key = `${keyPrefix}:${req.ip}`;
-    const windowInSeconds = Math.floor(windowMs / 1000);
 
+    // Fixed window: the TTL is set only when the key is created (SET NX PX) and
+    // INCR keeps it. Re-applying EXPIRE on every request pushed the window's
+    // end back each call, so a client that kept calling never got a fresh one.
     redisClient
       .multi()
+      .set(key, 0, 'PX', windowMs, 'NX')
       .incr(key)
-      .expire(key, windowInSeconds)
       .exec()
       .then((result: [Error | null, unknown][] | null) => {
-        if (!result?.[0]) {
+        if (!result?.[1]) {
           next();
           return;
         }
 
-        const [incrResult, expireResult] = result;
+        const [setResult, incrResult] = result;
+        const [setErr] = setResult;
         const [incrErr, requestCount] = incrResult;
-        const [expireErr] = expireResult;
 
-        if (incrErr || expireErr) {
-          logger.error('Redis operation error:', { incrErr, expireErr });
+        if (setErr || incrErr) {
+          logger.error('Redis operation error:', { setErr, incrErr });
           next();
           return;
         }
@@ -115,9 +117,7 @@ export const createRateLimiter = (
 //
 // Every limiter MUST pass its own keyPrefix. Left on the default they all share
 // one Redis counter (`rate-limit:<ip>`), so unrelated traffic spends each
-// other's budget AND each call rewrites the TTL with its own window — an api
-// call would reset the 15-minute auth window to 60 seconds, defeating the
-// login throttle entirely.
+// other's budget, and the first one to create the key sets the window for all.
 export const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 5, // 5 attempts per 15 minutes
