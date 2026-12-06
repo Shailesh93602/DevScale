@@ -36,8 +36,10 @@ test.describe('auth', () => {
     await page.fill('#register-first-name', 'New');
     await page.fill('#register-last-name', 'Person');
     await page.fill('#register-email', `new-${Date.now()}@qa.example.com`);
-    await page.fill('#register-password', 'Str0ng!Passw0rd');
-    await page.fill('#register-confirm-password', 'Str0ng!Passw0rd');
+    // A throwaway local test user: generated per run so no fixed credential lives in the repo.
+    const password = `Aa1!${crypto.randomUUID()}`;
+    await page.fill('#register-password', password);
+    await page.fill('#register-confirm-password', password);
     await page.click('button[type="submit"]');
     await page.waitForURL('**/auth/verify-email');
     await expect(page.locator('main').first()).toContainText(/email/i);
