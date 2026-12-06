@@ -76,7 +76,7 @@ export function assertTestDatabaseUrl(url: string | undefined): void {
   if (!isThrowawayName(database)) {
     throw new Error(
       `REFUSING TO RUN: database "${database}" is not an obvious throwaway ` +
-        '(expected a *_test / *_e2e name, or the CI container default).'
+        '(expected a name ending in _test or _e2e).'
     );
   }
 }
