@@ -1,5 +1,4 @@
 'use client';
-import Navbar from '@/components/Navbar';
 import { useAxiosPost } from '@/hooks/useAxios';
 import { hideLoader, showLoader } from '@/lib/features/loader/loaderSlice';
 import { useState } from 'react';
@@ -41,7 +40,6 @@ export default function CreateResource({ id }: { id: string }) {
   };
   return (
     <>
-      <Navbar />
       <div className="container mx-auto p-6">
         <div className="mb-6 rounded-lg bg-card p-6 shadow-md">
           <Textarea

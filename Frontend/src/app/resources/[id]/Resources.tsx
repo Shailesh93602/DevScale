@@ -49,7 +49,7 @@ export default function Resources({ id }: { id: string }) {
         setSidebarOpen={setSidebarOpen}
       />
 
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
+      <div className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
         {selectedTopic && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -94,7 +94,7 @@ export default function Resources({ id }: { id: string }) {
             />
           </motion.div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

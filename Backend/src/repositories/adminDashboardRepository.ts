@@ -1,5 +1,5 @@
 import { AdminAuditLog, Content } from '@prisma/client';
-import { ContentStatus } from '../constants/enums';
+import { ContentStatus, Status } from '../constants/enums';
 import type { User } from '@prisma/client';
 import { createAppError } from '../utils/errorHandler.js';
 import logger from '../utils/logger.js';
@@ -189,9 +189,8 @@ export default class AdminDashboardRepository extends BaseRepository<
       await Promise.all([
         prisma.roadmap.count(),
         prisma.challenge.count(),
-        prisma.content.count({
-          where: { status: ContentStatus.APPROVED },
-        }),
+        // Articles live in Article; the Content table has no writer.
+        prisma.article.count({ where: { status: Status.APPROVED } }),
         prisma.quiz.count(),
       ]);
 

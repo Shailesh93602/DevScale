@@ -8,7 +8,7 @@ import { LayoutDashboard, Users, ShieldCheck, ScrollText } from 'lucide-react';
 import Link from 'next/link';
 import AdminOverview from './AdminOverview';
 import AdminUsers from './AdminUsers';
-import AdminModeration from './AdminModeration';
+import ArticleReviewQueue from '@/components/moderation/ArticleReviewQueue';
 import AdminAudit from './AdminAudit';
 
 export default function AdminPage() {
@@ -66,7 +66,7 @@ export default function AdminPage() {
             <AdminUsers />
           </TabsContent>
           <TabsContent value="moderation">
-            <AdminModeration />
+            <ArticleReviewQueue />
           </TabsContent>
           <TabsContent value="audit">
             <AdminAudit />

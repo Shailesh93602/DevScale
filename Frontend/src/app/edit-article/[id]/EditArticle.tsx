@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { hideLoader, showLoader } from '@/lib/features/loader/loaderSlice';
-import Navbar from '@/components/Navbar';
 import { useAxiosGet, useAxiosPost } from '@/hooks/useAxios';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -70,7 +69,6 @@ export default function EditArticle({ id }: { id: string }) {
 
   return (
     <>
-      <Navbar />
       <div className="container mx-auto p-6">
         <div className="mb-6 rounded-lg bg-card p-6 shadow-md">
           <Textarea
