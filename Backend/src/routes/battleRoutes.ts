@@ -8,7 +8,10 @@ import {
   addQuestionsValidationSchema,
   questionPoolQuerySchema,
 } from '../validations/battleValidations';
-import { authMiddleware } from '../middlewares/authMiddleware';
+import {
+  authMiddleware,
+  optionalAuthMiddleware,
+} from '../middlewares/authMiddleware';
 import { battleAntiCheatMiddleware } from '../middlewares/battleAntiCheatMiddleware';
 import { battleParticipantMiddleware } from '../middlewares/battleParticipantMiddleware';
 import {
@@ -16,6 +19,7 @@ import {
   battleJoinLimiter,
   battleSubmissionLimiter,
 } from '../middlewares/battleRateLimiter';
+import { liveReadUserLimiter } from '../middlewares/apiRateLimit';
 
 export class BattleRoutes extends BaseRouter {
   private readonly ctrl: BattleController;
@@ -42,6 +46,13 @@ export class BattleRoutes extends BaseRouter {
       '/:id',
       validateRequest(battleIdValidation, 'params'),
       this.ctrl.getBattle
+    );
+    this.router.get(
+      '/:id/live',
+      optionalAuthMiddleware,
+      liveReadUserLimiter,
+      validateRequest(battleIdValidation, 'params'),
+      this.ctrl.getLiveBattle
     );
     this.router.get(
       '/:id/leaderboard',

@@ -273,6 +273,24 @@ All backend changes tracked chronologically with file references.
 
 ---
 
+## 2026-12-06 — Serverless battle transport (branch `feat/realtime-serverless`)
+
+### [P1] `REALTIME_TRANSPORT=supabase`: battles with no socket server and no Redlock
+- **Files:** `src/config/featureFlags.ts` (`realtimeTransport`), `src/services/realtime/battleClock.ts` (windows from `start_time`; server-measured answer time), `src/services/realtime/serverlessBattle.ts` (start/auto-start/answer/finalize as conditional UPDATEs, lazy `syncBattle`, `getLiveBattle` snapshot), `src/services/realtime/hintPublisher.ts` (Supabase broadcast REST, hints only), `src/controllers/battleControllers.ts` + `src/routes/battleRoutes.ts` (`GET /:id/live`), `src/services/matchmaking/matchmakingService.ts` (hint after the replay is stored; serverless auto-start), `src/repositories/battle/gameplay.ts` (`recordAnswer`/`writeFinalLeaderboard` exported, leaderboard takes a tx).
+- **Default unchanged:** unset or any other value is `socketio`; every Socket.io path is untouched.
+- **Tests:** `tests/realtime/serverlessBattle.db.test.ts` (local Postgres, real routes, Redlock rigged to throw), `tests/realtime/{battleClock,hintPublisher}.test.ts`, `tests/matchmaking/matchmakingServerless.test.ts`. Design: `../docs/REALTIME_ON_SERVERLESS.md`.
+
+---
+
+## 2026-12-06 — Live reads get their own rate-limit budgets (branch `feat/realtime-ship`)
+
+### [P1] A battle or a matchmaking wait can no longer exhaust the 100-per-IP budget
+- **Files:** `src/middlewares/apiRateLimit.ts` (new: policy, `isLiveRead`, `perIpRateLimit`, `liveReadUserLimiter`), `src/main.ts` (uses `perIpRateLimit` instead of the inline limiter), `src/routes/battleRoutes.ts` + `src/routes/matchmakingRoutes.ts` (per-user limiter after auth on `GET /:id/live` and `GET /status`).
+- **Budgets per 15 min (production / elsewhere):** general 100 / 10000 per IP (unchanged, `rl:` prefix kept); live-read ceiling 3000 / 30000 per IP, before auth; live-read 600 / 10000 per user id (IP when anonymous), after auth. Limits are read per request from `isProduction()`. All fail open on a Redis error; the stores' eager script load no longer leaves an unhandled rejection.
+- **Tests:** `tests/security/liveReadRateLimit.test.ts` (production budgets, real routers, stubbed controllers); mutation-checked. Design: `../docs/REALTIME_ON_SERVERLESS.md` "Rate limits".
+
+---
+
 ## Outstanding P0s (as of end of session 3)
 
 See `../CLAUDE.md` for full list. Quick reference:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full local stack for the logged-in E2E suite: fake Supabase auth, the real backend with Socket.io,
 # a production build of the frontend, local pg17 + Redis. Never reads Backend/.env. See Frontend/e2e-local/README.md.
-# Usage: run-local-stack.sh up | test | down
+# Usage: run-local-stack.sh up | test | down   (QA_REALTIME=supabase: battles on the serverless transport)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -12,6 +12,9 @@ FRONT_PORT=3401 API_PORT=3402 AUTH_PORT=3403
 RUN_DIR="${QA_RUN_DIR:-/tmp/eduscale-local-stack}"
 DB_URL="postgresql://${USER}@127.0.0.1:${PG_PORT}/${DB}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
+REALTIME="${QA_REALTIME:-socketio}"
+
+case "$REALTIME" in socketio | supabase) ;; *) echo "QA_REALTIME must be socketio or supabase" >&2; exit 2 ;; esac
 
 case "$DB" in *_test | *_e2e) ;; *) echo "QA_DB must end in _test or _e2e" >&2; exit 2 ;; esac
 [ "$REDIS_DB" != "0" ] || { echo "refusing Redis DB 0" >&2; exit 2; }
@@ -41,6 +44,7 @@ SUPABASE_PUBLISHABLE_KEY=local-fake-publishable-key
 REDIS_URL=redis://127.0.0.1:6379/$REDIS_DB
 CORS_ORIGIN=http://127.0.0.1:$FRONT_PORT
 API_URL=http://127.0.0.1:$API_PORT
+REALTIME_TRANSPORT=$REALTIME
 EOF
 
   cd "$REPO/Backend"
@@ -62,11 +66,17 @@ EOF
     NEXT_PUBLIC_WS_URL=
     NEXT_PUBLIC_SENTRY_DSN=
     SENTRY_AUTH_TOKEN=
+    NEXT_PUBLIC_REALTIME_TRANSPORT="$REALTIME"
   )
+  # NEXT_PUBLIC_* is baked into the build, so a reused build must be of the same transport.
+  if [ "$SKIP_BUILD" = "1" ] && [ "$(cat "$RUN_DIR/frontend-transport" 2>/dev/null)" != "$REALTIME" ]; then
+    echo "the last frontend build was not QA_REALTIME=$REALTIME; rebuild without SKIP_BUILD" >&2; exit 2
+  fi
   if [ "$SKIP_BUILD" != "1" ]; then
-    echo "▶ building backend and frontend"
+    echo "▶ building backend and frontend (transport: $REALTIME)"
     npm run build:local >"$RUN_DIR/backend-build.log" 2>&1
     (cd "$REPO/Frontend" && env "${front_env[@]}" npx next build >"$RUN_DIR/frontend-build.log" 2>&1)
+    echo "$REALTIME" >"$RUN_DIR/frontend-transport"
   fi
 
   : >"$RUN_DIR/pids"
@@ -83,7 +93,7 @@ EOF
   wait_for "http://127.0.0.1:$FRONT_PORT/" "frontend"
   curl -sf -o /dev/null "http://127.0.0.1:$API_PORT/socket.io/?EIO=4&transport=polling" \
     || { echo "backend serves no socket.io" >&2; exit 1; }
-  echo "▶ stack up: frontend :$FRONT_PORT, backend :$API_PORT, fake auth :$AUTH_PORT, db $DB, redis db $REDIS_DB"
+  echo "▶ stack up: frontend :$FRONT_PORT, backend :$API_PORT, fake auth :$AUTH_PORT, db $DB, redis db $REDIS_DB, transport $REALTIME"
 }
 
 case "${1:-}" in
@@ -93,7 +103,7 @@ case "${1:-}" in
     trap down EXIT
     up
     cd "$REPO/Frontend"
-    QA_DATABASE_URL="$DB_URL" npx playwright test -c playwright.local.config.ts
+    QA_DATABASE_URL="$DB_URL" QA_REALTIME="$REALTIME" npx playwright test -c playwright.local.config.ts "${@:2}"
     ;;
   *) echo "usage: $0 up|test|down" >&2; exit 2 ;;
 esac

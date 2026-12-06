@@ -5,6 +5,11 @@ import { useAxiosGet, useAxiosPost } from '@/hooks/useAxios';
 import { createClient } from '@/utils/supabase/client';
 import { io, Socket } from 'socket.io-client';
 import { socketBaseUrl } from '@/lib/realtime-host';
+import { isSupabaseTransport } from '@/lib/realtime-transport';
+import {
+  subscribeMatchHints,
+  type MatchHintClient,
+} from '@/lib/live-battle/matchHints';
 
 export interface MatchResult {
   matched: boolean;
@@ -34,6 +39,9 @@ const SOCKET_RETRY_MAX_DELAY_MS = 30_000;
 export const socketRetryDelay = (attempt: number) =>
   Math.min(SOCKET_RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt);
 
+export const POLL_MS = 3000;
+export const CONNECTED_POLL_MS = 15_000;
+
 export type MatchmakingPhase =
   | 'idle'
   | 'joining'
@@ -47,6 +55,8 @@ export interface UseMatchmakingOptions {
   timeoutMs?: number;
   /** Status polling interval in milliseconds while queuing (default: 3,000 ms). */
   pollIntervalMs?: number;
+  /** The same poll while the live-updates channel is connected and pushes the match (default: 15,000 ms). */
+  connectedPollIntervalMs?: number;
   /** Initial rating band expansion base (default: 100). */
   baseBand?: number;
   /** Rate at which band expands per second (default: 20). */
@@ -76,7 +86,8 @@ export function useMatchmaking(
 ): UseMatchmakingReturn {
   const {
     timeoutMs = 60000,
-    pollIntervalMs = 3000,
+    pollIntervalMs = POLL_MS,
+    connectedPollIntervalMs = CONNECTED_POLL_MS,
     baseBand = 100,
     bandPerSecond = 20,
     maxBand = 600,
@@ -128,6 +139,18 @@ export function useMatchmaking(
   // when a session exists, and a refused handshake is retried with backoff
   // because socket.io-client never retries a middleware refusal itself.
   useEffect(() => {
+    if (isSupabaseTransport()) {
+      // Hints only; the 3 s /status poll delivers the match even with no channel at all.
+      const hints = subscribeMatchHints(
+        createClient() as unknown as MatchHintClient,
+        () => {
+          if (phaseRef.current === 'queuing') void checkStatusRef.current();
+        },
+        setRealtimeStatus,
+      );
+      reconnectRef.current = hints.reconnect;
+      return hints.stop;
+    }
     let isSubscribed = true;
     let unsubscribeAuth: (() => void) | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -315,10 +338,16 @@ export function useMatchmaking(
   }, [checkStatus]);
 
   useEffect(() => {
+    if (phase === 'queuing') void checkStatus();
+  }, [phase, checkStatus]);
+
+  // Each re-read costs a request against the API's live-read budget; a connected channel pushes the match.
+  const statusPollMs =
+    realtimeStatus === 'connected' ? connectedPollIntervalMs : pollIntervalMs;
+  useEffect(() => {
     if (phase !== 'queuing') return;
 
-    void checkStatus();
-    pollTimerRef.current = setInterval(checkStatus, pollIntervalMs);
+    pollTimerRef.current = setInterval(checkStatus, statusPollMs);
 
     return () => {
       if (pollTimerRef.current) {
@@ -326,7 +355,7 @@ export function useMatchmaking(
         pollTimerRef.current = null;
       }
     };
-  }, [phase, checkStatus, pollIntervalMs]);
+  }, [phase, checkStatus, statusPollMs]);
 
   // Join matchmaking
   const joinQueue = useCallback(async () => {

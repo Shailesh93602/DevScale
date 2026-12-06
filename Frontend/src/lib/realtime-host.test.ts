@@ -5,7 +5,10 @@ import {
   socketBaseUrl,
   warmRealtimeHost,
   resetWarmRealtimeHost,
+  realtimeApiBase,
 } from './realtime-host';
+import { realtimeBattlesLive } from './battle-claims';
+import { realtimeTransport } from './realtime-transport';
 
 describe('needsRealtimeHost', () => {
   it.each([
@@ -99,5 +102,32 @@ describe('warmRealtimeHost', () => {
     vi.stubEnv('NEXT_PUBLIC_REALTIME_API_BASE_URL', '');
     warmRealtimeHost();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('NEXT_PUBLIC_REALTIME_TRANSPORT', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('defaults to socketio, so the realtime host routing is unchanged', () => {
+    vi.stubEnv('NEXT_PUBLIC_REALTIME_TRANSPORT', '');
+    vi.stubEnv(
+      'NEXT_PUBLIC_REALTIME_API_BASE_URL',
+      'https://rt.example.test/api/v1',
+    );
+    expect(realtimeTransport()).toBe('socketio');
+    expect(realtimeApiBase()).toBe('https://rt.example.test/api/v1');
+  });
+
+  it('supabase keeps every battle call on the REST host and makes battles live', () => {
+    vi.stubEnv('NEXT_PUBLIC_REALTIME_TRANSPORT', 'supabase');
+    vi.stubEnv(
+      'NEXT_PUBLIC_REALTIME_API_BASE_URL',
+      'https://rt.example.test/api/v1',
+    );
+    expect(realtimeApiBase()).toBeUndefined();
+    vi.stubEnv('NEXT_PUBLIC_REALTIME_API_BASE_URL', '');
+    expect(realtimeBattlesLive()).toBe(true);
   });
 });

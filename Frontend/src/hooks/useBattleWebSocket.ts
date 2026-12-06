@@ -5,6 +5,9 @@ import { socketBaseUrl, warmRealtimeHost } from '@/lib/realtime-host';
 import { useAuth } from '@/contexts/AuthContext';
 import { createClient } from '@/utils/supabase/client';
 import { LeaderboardEntry } from '@/types/battle';
+import { isSupabaseTransport } from '@/lib/realtime-transport';
+import { LiveBattleDriver } from '@/lib/live-battle/liveBattleDriver';
+import { browserLiveBattleDeps } from '@/lib/live-battle/browserDeps';
 
 // ── Socket event shapes (matching backend battleSocket.ts) ──────────────────
 
@@ -103,10 +106,24 @@ async function getAuthToken(): Promise<string | null> {
 
 // ── Shared socket singleton per battle ──────────────────────────────────────
 
-const sockets = new Map<string, Socket>();
+/** A Socket.io socket, or the Supabase-transport driver that mimics one. */
+interface BattleConnection {
+  connected: boolean;
+  on(event: string, handler: (data: unknown) => void): unknown;
+  off(event: string, handler: (data: unknown) => void): unknown;
+  emit(event: string, ...args: unknown[]): unknown;
+  disconnect(): unknown;
+}
 
-function getSocket(battleId: string): Socket {
+const sockets = new Map<string, BattleConnection>();
+
+function getSocket(battleId: string): BattleConnection {
   if (sockets.has(battleId)) return sockets.get(battleId)!;
+  if (isSupabaseTransport()) {
+    const live = new LiveBattleDriver(battleId, browserLiveBattleDeps).start();
+    sockets.set(battleId, live);
+    return live;
+  }
 
   warmRealtimeHost();
   const socket = io(socketBaseUrl(), {
@@ -175,7 +192,7 @@ function unholdSocket(battleId: string) {
 
 export function useBattleSocket(battleId: string) {
   const { toast } = useToast();
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<BattleConnection | null>(null);
   // Handlers registered through `on()` before the socket exists. The socket is
   // created only after getAuthToken() resolves, but every consumer registers
   // its listeners in a mount effect — synchronously, before that promise
@@ -208,8 +225,8 @@ export function useBattleSocket(battleId: string) {
 
       const onConnect = () => setIsConnected(true);
       const onDisconnect = () => setIsConnected(false);
-      const onError = (err: Error) => {
-        if (!err.message.includes('Authentication')) {
+      const onError = (err: unknown) => {
+        if (!(err as Error).message.includes('Authentication')) {
           toast({
             title: 'Connection Error',
             description: 'Failed to connect to battle server.',

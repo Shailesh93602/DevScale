@@ -6,6 +6,13 @@ import { sendResponse } from '../utils/apiResponse';
 import { createAppError } from '../utils/errorHandler';
 import { BattleType, Difficulty } from '../constants/enums';
 import battleSocketService from '../services/battleSocket';
+import { isServerlessRealtime } from '../config/featureFlags';
+import {
+  announceBattleChange,
+  getLiveBattle,
+  startBattleServerless,
+  submitAnswerServerless,
+} from '../services/realtime/serverlessBattle';
 import {
   getQuestionPool,
   getAntiRepeatExclusions,
@@ -184,7 +191,9 @@ export default class BattleController {
       );
     }
 
-    battleSocketService.initializeBattle(battle.id);
+    // Serverless: a scheduled battle opens and starts lazily on read (syncBattle).
+    if (!isServerlessRealtime())
+      battleSocketService.initializeBattle(battle.id);
 
     logger.info(`Battle created: ${battle.id} by user ${req.user.id}`);
     sendResponse(res, 'BATTLE_CREATED', { data: battle });
@@ -198,11 +207,15 @@ export default class BattleController {
     const { id } = req.params;
     const result = await this.repo.joinBattle(id, req.user.id);
 
-    await battleSocketService.handleParticipantJoined(id, {
-      id: req.user.id,
-      username: req.user.username || 'Unknown',
-      avatar_url: req.user.avatar_url,
-    });
+    if (isServerlessRealtime()) {
+      await announceBattleChange(id, 'joined');
+    } else {
+      await battleSocketService.handleParticipantJoined(id, {
+        id: req.user.id,
+        username: req.user.username || 'Unknown',
+        avatar_url: req.user.avatar_url,
+      });
+    }
 
     logger.info(`User ${req.user.id} joined battle ${id}`);
     sendResponse(res, 'BATTLE_JOINED', { data: result });
@@ -216,7 +229,8 @@ export default class BattleController {
     const { id } = req.params;
     await this.repo.leaveBattle(id, req.user.id);
 
-    await battleSocketService.handleParticipantLeft(id, req.user.id);
+    if (isServerlessRealtime()) await announceBattleChange(id, 'left');
+    else await battleSocketService.handleParticipantLeft(id, req.user.id);
 
     logger.info(`User ${req.user.id} left battle ${id}`);
     sendResponse(res, 'BATTLE_LEFT');
@@ -230,7 +244,8 @@ export default class BattleController {
     const { id } = req.params;
     const participant = await this.repo.markReady(id, req.user.id);
 
-    await battleSocketService.handleParticipantReady(id, req.user.id);
+    if (isServerlessRealtime()) await announceBattleChange(id, 'ready');
+    else await battleSocketService.handleParticipantReady(id, req.user.id);
 
     logger.info(`User ${req.user.id} ready in battle ${id}`);
     sendResponse(res, 'BATTLE_READY', { data: participant });
@@ -244,7 +259,8 @@ export default class BattleController {
     const { id } = req.params;
     await this.repo.updateStatus(id, req.user.id, 'LOBBY');
 
-    battleSocketService.notifyStatusChanged(id, 'LOBBY');
+    if (isServerlessRealtime()) await announceBattleChange(id, 'lobby');
+    else battleSocketService.notifyStatusChanged(id, 'LOBBY');
     logger.info(`Battle ${id} moved to LOBBY by creator ${req.user.id}`);
     sendResponse(res, 'BATTLE_STATUS_UPDATED');
   });
@@ -255,10 +271,14 @@ export default class BattleController {
     if (!req.user?.id) throw createAppError('Unauthorized', 401);
 
     const { id } = req.params;
-    await this.repo.startBattle(id, req.user.id);
-
-    // Delegate to socket service which handles IN_PROGRESS transition + question broadcasting
-    await battleSocketService.startBattle(id);
+    if (isServerlessRealtime()) {
+      await startBattleServerless(id, req.user.id);
+      await announceBattleChange(id, 'started');
+    } else {
+      await this.repo.startBattle(id, req.user.id);
+      // Delegate to socket service which handles IN_PROGRESS transition + question broadcasting
+      await battleSocketService.startBattle(id);
+    }
 
     logger.info(`Battle ${id} started by creator ${req.user.id}`);
     sendResponse(res, 'BATTLE_STARTED');
@@ -272,8 +292,12 @@ export default class BattleController {
     const { id } = req.params;
     await this.repo.cancelBattle(id, req.user.id);
 
-    battleSocketService.cleanup(id);
-    battleSocketService.notifyStatusChanged(id, 'CANCELLED');
+    if (isServerlessRealtime()) {
+      await announceBattleChange(id, 'cancelled');
+    } else {
+      battleSocketService.cleanup(id);
+      battleSocketService.notifyStatusChanged(id, 'CANCELLED');
+    }
 
     logger.info(`Battle ${id} cancelled by ${req.user.id}`);
     sendResponse(res, 'BATTLE_CANCELLED');
@@ -314,20 +338,33 @@ export default class BattleController {
 
     const { battle_id, question_id, selected_option, time_taken_ms } = req.body;
 
-    const result = await this.repo.submitAnswer(
-      battle_id,
-      question_id,
-      req.user.id,
-      Number(selected_option),
-      Number(time_taken_ms)
-    );
-
-    // Fire socket events (answer result, leaderboard, possible completion)
-    await battleSocketService.handleAnswerSubmitted(
-      battle_id,
-      req.user.id,
-      result
-    );
+    let result;
+    if (isServerlessRealtime()) {
+      result = await submitAnswerServerless(
+        battle_id,
+        question_id,
+        req.user.id,
+        Number(selected_option)
+      );
+      await announceBattleChange(
+        battle_id,
+        result.battle_completed ? 'completed' : 'answer'
+      );
+    } else {
+      result = await this.repo.submitAnswer(
+        battle_id,
+        question_id,
+        req.user.id,
+        Number(selected_option),
+        Number(time_taken_ms)
+      );
+      // Fire socket events (answer result, leaderboard, possible completion)
+      await battleSocketService.handleAnswerSubmitted(
+        battle_id,
+        req.user.id,
+        result
+      );
+    }
 
     logger.info(
       `User ${req.user.id} answered Q ${question_id} in battle ${battle_id}`
@@ -342,6 +379,20 @@ export default class BattleController {
         participant_done: result.participant_done,
       },
     });
+  });
+
+  // ── Live state (REALTIME_TRANSPORT=supabase) ─────────────────────────────
+
+  getLiveBattle = catchAsync(async (req: Request, res: Response) => {
+    if (!isServerlessRealtime()) {
+      throw createAppError(
+        'Live battle state is served only with REALTIME_TRANSPORT=supabase',
+        404
+      );
+    }
+    const live = await getLiveBattle(req.params.id, req.user?.id);
+    res.setHeader('Cache-Control', 'no-store');
+    sendResponse(res, 'BATTLE_LIVE_STATE_FETCHED', { data: live });
   });
 
   // ── Leaderboard ────────────────────────────────────────────────────────────

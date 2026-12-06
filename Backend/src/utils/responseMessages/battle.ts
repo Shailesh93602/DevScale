@@ -12,6 +12,11 @@ export const battleMessages = {
     success: true,
     message: 'Battles retrieved successfully',
   },
+  BATTLE_LIVE_STATE_FETCHED: {
+    status: 200,
+    success: true,
+    message: 'Live battle state retrieved successfully',
+  },
   BATTLE_FETCHED: {
     status: 200,
     success: true,

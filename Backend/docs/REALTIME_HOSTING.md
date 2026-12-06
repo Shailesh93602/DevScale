@@ -3,6 +3,9 @@
 **Status (2026-10-25):** on `main`, not deployed. Nothing below has been created on any provider.
 A full battle against the split is proven locally: see "Local proof".
 
+**2026-12-06:** an alternative that needs no host at all, `REALTIME_TRANSPORT=supabase`
+(deadlines instead of timers, Supabase Realtime hints), is in `../../docs/REALTIME_ON_SERVERLESS.md`.
+
 ## The problem
 
 The production API runs on Vercel serverless. `api/index.ts` exports the Express app and never

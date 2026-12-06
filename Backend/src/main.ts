@@ -12,7 +12,6 @@ import 'module-alias/register.js';
 import express, { Application } from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import compression from 'compression';
 import {
@@ -27,13 +26,12 @@ import { AppRoutes } from './routes/routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { requestIdMiddleware } from './middlewares/requestIdMiddleware.js';
 import { setCsrfToken } from './middlewares/csrfMiddleware.js';
+import { perIpRateLimit } from './middlewares/apiRateLimit.js';
 import logger from './utils/logger.js';
 import { startAuditRetentionJob } from './services/auditRetentionJob.js';
 import { v2 as cloudinary } from 'cloudinary';
 import prisma from './lib/prisma.js';
 import socketService from './services/socket.js';
-import { redis } from './services/cacheService.js';
-import { RedisStore, RedisReply } from 'rate-limit-redis';
 import { register, collectDefaultMetrics } from 'prom-client';
 import { createMetricsHandler } from './middlewares/metricsEndpoint.js';
 import { PerformanceMonitor } from './services/monitoring/performanceMonitor.js';
@@ -273,36 +271,8 @@ export class App {
       next();
     });
 
-    // Redis-backed rate limiter when Redis is reachable; silent fallback to
-    // the in-memory MemoryStore per-instance when it isn't. Previously a
-    // ENOTFOUND on the Upstash host 500d every request through the middleware.
-    const limiter = rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: isProduction() ? 100 : 10000,
-      standardHeaders: true,
-      legacyHeaders: false,
-      message: 'Too many requests from this IP, please try again later.',
-      // Don't block the request path on Redis failures — degrade gracefully.
-      skip: () => false,
-      store: new RedisStore({
-        sendCommand: (...args: string[]) =>
-          redis.call(...(args as [string, ...string[]])) as Promise<RedisReply>,
-      }),
-    });
-    // Wrap so any RedisStore throw gets swallowed and the request continues.
-    // Serverless cold starts on a dead Redis would otherwise 500 every call.
-    this.app.use((req, res, next) => {
-      limiter(req, res, (err?: unknown) => {
-        if (err) {
-          console.warn(
-            '[rate-limit] degraded — continuing without throttle:',
-            err instanceof Error ? err.message : err
-          );
-          return next();
-        }
-        return next();
-      });
-    });
+    // Redis-backed, fail-open; live reads have their own budgets (middlewares/apiRateLimit.ts).
+    this.app.use(perIpRateLimit);
   }
 
   private initializeRoutes(): void {

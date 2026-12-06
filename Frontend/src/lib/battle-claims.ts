@@ -1,9 +1,10 @@
 import { realtimeApiBase } from './realtime-host';
+import { isSupabaseTransport } from './realtime-transport';
 
-// Vercel alone runs no sockets or battle timers, so live-battle copy follows the env var that
-// routes battles to the realtime host. The leaderboard is battle Elo only, so it goes with them.
+// Vercel alone runs no sockets or battle timers, so live-battle copy follows the realtime host
+// env var or the Supabase transport (no host needed). The leaderboard is battle Elo only.
 export function realtimeBattlesLive(): boolean {
-  return realtimeApiBase() !== undefined;
+  return realtimeApiBase() !== undefined || isSupabaseTransport();
 }
 
 export interface BattleCopy {

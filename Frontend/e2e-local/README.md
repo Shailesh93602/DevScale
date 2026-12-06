@@ -45,6 +45,11 @@ cd ../Frontend && npx playwright test -c playwright.local.config.ts
 cd ../Backend && ./qa/local-stack/run-local-stack.sh down
 ```
 
+Serverless battle transport: `QA_REALTIME=supabase ./qa/local-stack/run-local-stack.sh test battle-supabase`
+builds both apps with `REALTIME_TRANSPORT=supabase` / `NEXT_PUBLIC_REALTIME_TRANSPORT=supabase`
+and runs that spec (`battle.spec.ts`, which needs Socket.io, skips itself). `SKIP_BUILD=1`
+refuses a build of the other transport.
+
 The script refuses a database not named `*_test`/`*_e2e`, refuses Redis DB 0, and checks the
 datasource line of `prisma migrate status` before migrating. The seed is
 `Backend/qa/seed-e2e.mjs` in fake-auth mode (`E2E_FAKE_AUTH_URL`): four users
@@ -55,14 +60,15 @@ Sign-in: specs mint a session from the fake auth server and set the `@supabase/s
 (`signedInPage`). `auth.spec.ts` also drives the real login form; the fake server accepts the
 password `local-qa-password` for any user it has issued a session to.
 
-| Spec                  | Covers                                                                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.spec.ts`        | form sign-in honours `callbackUrl`, wrong password, register → verify-email, forgot password, guest-only redirect, logout, student refused `/admin`                               |
-| `page-health.spec.ts` | every signed-in page (student) and `/admin`, `/moderate` (admin): no console error, no failed request                                                                             |
-| `learning.spec.ts`    | like + enrol (counts survive enrolling), mark topic complete, quiz submitted and scored, Monaco editor + Run, profile edit, roadmap creation (moderator yes, student not offered) |
-| `admin.spec.ts`       | overview counts match the DB, student article → admin approves from the console → audited, role change and user delete → audited, student refused admin APIs                      |
-| `battle.spec.ts`      | wizard-created battle, join, lobby, ready, start, eight questions answered by two browsers over Socket.io, completes once, Elo applied once                                       |
-| `ai.spec.ts`          | AI provider **skipped**: no Gemini key locally. Settings says keys cannot be saved; tutor, hint and code review answer a clean 4xx/503                                            |
+| Spec                      | Covers                                                                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth.spec.ts`            | form sign-in honours `callbackUrl`, wrong password, register → verify-email, forgot password, guest-only redirect, logout, student refused `/admin`                                                                                                                                  |
+| `page-health.spec.ts`     | every signed-in page (student) and `/admin`, `/moderate` (admin): no console error, no failed request                                                                                                                                                                                |
+| `learning.spec.ts`        | like + enrol (counts survive enrolling), mark topic complete, quiz submitted and scored, Monaco editor + Run, profile edit, roadmap creation (moderator yes, student not offered)                                                                                                    |
+| `admin.spec.ts`           | overview counts match the DB, student article → admin approves from the console → audited, role change and user delete → audited, student refused admin APIs                                                                                                                         |
+| `battle.spec.ts`          | wizard-created battle, join, lobby, ready, start, eight questions answered by two browsers over Socket.io, completes once, Elo applied once                                                                                                                                          |
+| `battle-supabase.spec.ts` | only with `QA_REALTIME=supabase`: the same battle on the serverless transport with no Realtime at all (broadcasts refused, no websocket), so both browsers run on the 5 s `/live` poll; completes once, Elo once, no 429, per-player request counts under the production rate limits |
+| `ai.spec.ts`              | AI provider **skipped**: no Gemini key locally. Settings says keys cannot be saved; tutor, hint and code review answer a clean 4xx/503                                                                                                                                               |
 
 Not covered locally: code execution (Judge0 is a metered external API; `Run Code` is asserted to
 fail honestly), Google OAuth, real email delivery, Stripe.

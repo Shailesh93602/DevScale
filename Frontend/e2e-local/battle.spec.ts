@@ -3,6 +3,10 @@ import { db, settle, signedInPage, userRow, type PgClient } from './helpers';
 
 // A created battle played by two browsers against the backend's own Socket.io server.
 // Production (Vercel) has no Socket.io host, so this flow only works locally today.
+test.skip(
+  process.env.QA_REALTIME === 'supabase',
+  'Socket.io transport; battle-supabase.spec.ts covers QA_REALTIME=supabase',
+);
 let client: PgClient;
 let creator: Page;
 let joiner: Page;

@@ -13,7 +13,7 @@ import { buildLeaderboard, calculatePoints } from './scoring.js';
 
 // ── Submit answer ─────────────────────────────────────────────────────────
 
-interface AnswerInput {
+export interface AnswerInput {
   battleId: string;
   questionId: string;
   userId: string;
@@ -45,7 +45,10 @@ export async function submitAnswer(
   );
 }
 
-async function recordAnswer(tx: Prisma.TransactionClient, input: AnswerInput) {
+export async function recordAnswer(
+  tx: Prisma.TransactionClient,
+  input: AnswerInput
+) {
   const { battleId, userId } = input;
   await assertStillPlaying(tx, battleId, userId);
   const question = await loadAnswerableQuestion(tx, input);
@@ -379,12 +382,13 @@ type FinalParticipant = {
 };
 
 /** Upserts the frozen leaderboard; participants arrive already ranked. */
-async function writeFinalLeaderboard(
+export async function writeFinalLeaderboard(
   battleId: string,
-  participants: FinalParticipant[]
+  participants: FinalParticipant[],
+  client: Prisma.TransactionClient = prisma
 ): Promise<void> {
   // N+1 Optimization: Get all answers in one go
-  const allAnswers = await prisma.battleAnswer.findMany({
+  const allAnswers = await client.battleAnswer.findMany({
     where: { battle_id: battleId },
     select: { user_id: true, time_taken_ms: true },
   });
@@ -405,7 +409,7 @@ async function writeFinalLeaderboard(
       correct_count: p.correct_count,
       total_time_ms: timeByUser[p.user_id] || 0,
     };
-    await prisma.battleLeaderboard.upsert({
+    await client.battleLeaderboard.upsert({
       where: {
         battle_id_user_id: { battle_id: battleId, user_id: p.user_id },
       },

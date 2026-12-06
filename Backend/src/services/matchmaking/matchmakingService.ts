@@ -25,7 +25,15 @@ import logger from '../../utils/logger.js';
 import { createAppError } from '../../utils/errorHandler.js';
 import { getRandomPoolQuestions } from '../questionPoolService.js';
 import battleSocketService from '../battleSocket.js';
-import { isMatchmakingAutoStartEnabled } from '../../config/featureFlags.js';
+import {
+  isMatchmakingAutoStartEnabled,
+  isServerlessRealtime,
+} from '../../config/featureFlags.js';
+import { hintPublisher } from '../realtime/hintPublisher.js';
+import {
+  announceBattleChange,
+  autoStartMatchedServerless,
+} from '../realtime/serverlessBattle.js';
 
 const QUEUE_KEY = 'matchmaking:queue:quick';
 const META_KEY = 'matchmaking:meta:quick';
@@ -96,7 +104,7 @@ export interface MatchmakingDeps {
   /** Current Elo for a player (defaults to DEFAULT_RATING when unrated). */
   getRating: (userId: string) => Promise<number>;
   /** Notify a (typically waiting) player that they were matched. */
-  notify: (userId: string, event: string, data: unknown) => void;
+  notify: (userId: string, event: string, data: unknown) => unknown;
   /** MATCHMAKING_AUTO_START, read per match. */
   autoStartEnabled: () => boolean;
   /** Ready both seats and arm the start; false when the battle's guard refused. */
@@ -138,12 +146,29 @@ const defaultDeps: MatchmakingDeps = {
     });
     return row?.rating ?? DEFAULT_RATING;
   },
-  notify: (userId, event, data) => {
+  notify: async (userId, event, data) => {
+    if (isServerlessRealtime()) {
+      // A hint only: the waiter re-reads /matchmaking/status, which carries the match.
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { supabase_id: true },
+      });
+      if (user?.supabase_id) await hintPublisher.matchFound(user.supabase_id);
+      return;
+    }
     const battleId = (data as { battleId?: string })?.battleId ?? '';
     void socketService.emitToUser(battleId, userId, event, data);
   },
   autoStartEnabled: isMatchmakingAutoStartEnabled,
   autoStart: async (battleId) => {
+    if (isServerlessRealtime()) {
+      const started = await autoStartMatchedServerless(
+        battleId,
+        AUTO_START_COUNTDOWN_MS
+      );
+      if (started) await announceBattleChange(battleId, 'started');
+      return started;
+    }
     const ready = await battleRepo.autoReadyMatchedBattle(battleId);
     if (ready) {
       battleSocketService.scheduleAutoStart(
@@ -340,7 +365,6 @@ export class MatchmakingService {
         slug: battle.slug,
         opponentId: userId,
       };
-      this.d.notify(opponent.userId, 'matchmaking:matched', waiterMatch);
       // Best effort: the battle exists and the joiner is told inline either way.
       await this.d.redis
         .hset(
@@ -351,6 +375,12 @@ export class MatchmakingService {
         .catch((err: unknown) => {
           logger.warn('matchmaking match replay not stored', { err });
         });
+      // After the replay is stored, so a hinted waiter's /status read finds the match.
+      await Promise.resolve(
+        this.d.notify(opponent.userId, 'matchmaking:matched', waiterMatch)
+      ).catch((err: unknown) => {
+        logger.warn('matchmaking notify failed', { err });
+      });
 
       return {
         matched: true,

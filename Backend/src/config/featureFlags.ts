@@ -13,3 +13,19 @@ export const isBattleEarlyAdvanceEnabled = () =>
 /** Ready both matched players and start the battle without the manual lobby. */
 export const isMatchmakingAutoStartEnabled = () =>
   flagEnabled('MATCHMAKING_AUTO_START');
+
+export type RealtimeTransport = 'socketio' | 'supabase';
+
+/**
+ * REALTIME_TRANSPORT: `socketio` (default) needs the long-lived host that runs
+ * Socket.io and the in-process battle timers. `supabase` runs battles on any
+ * stateless host: Postgres holds the state, deadlines replace timers, and
+ * Supabase Realtime broadcasts change hints. Anything else is `socketio`.
+ */
+export function realtimeTransport(): RealtimeTransport {
+  return process.env.REALTIME_TRANSPORT?.trim().toLowerCase() === 'supabase'
+    ? 'supabase'
+    : 'socketio';
+}
+
+export const isServerlessRealtime = () => realtimeTransport() === 'supabase';

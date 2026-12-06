@@ -2,6 +2,7 @@ import { BaseRouter } from './BaseRouter.js';
 import MatchmakingController from '../controllers/matchmakingController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { camelCaseResponse } from '../middlewares/responseTransformer.js';
+import { liveReadUserLimiter } from '../middlewares/apiRateLimit.js';
 
 export class MatchmakingRoutes extends BaseRouter {
   private readonly controller: MatchmakingController;
@@ -16,7 +17,7 @@ export class MatchmakingRoutes extends BaseRouter {
   protected initializeRoutes(): void {
     this.router.post('/join', this.controller.join);
     this.router.post('/leave', this.controller.leave);
-    this.router.get('/status', this.controller.status);
+    this.router.get('/status', liveReadUserLimiter, this.controller.status);
   }
 }
 

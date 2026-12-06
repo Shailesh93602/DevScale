@@ -94,6 +94,8 @@ import {
   useMatchmaking,
   SOCKET_RETRY_LIMIT,
   socketRetryDelay,
+  POLL_MS,
+  CONNECTED_POLL_MS,
 } from './useMatchmaking';
 
 describe('useMatchmaking', () => {
@@ -566,6 +568,34 @@ describe('useMatchmaking', () => {
       });
       await flush(3000);
       expect(result.current.matchedBattle?.battleId).toBe('battle-first');
+    });
+
+    it('polls status every 15 s while the socket is connected, every 3 s while it is not', async () => {
+      h.state.joinMock.mockResolvedValueOnce({
+        success: true,
+        data: { matched: false },
+      });
+      const { result, socket } = await mounted();
+      await act(async () => {
+        await result.current.joinQueue();
+      });
+      await act(async () => {
+        socket.receive('connect', undefined);
+        await Promise.resolve();
+      });
+      expect(result.current.realtimeStatus).toBe('connected');
+      const calls = () => h.state.statusMock.mock.calls.length;
+      const before = calls();
+      await flush(CONNECTED_POLL_MS - 1);
+      expect(calls()).toBe(before);
+      await flush(1);
+      expect(calls()).toBe(before + 1);
+
+      act(() => socket.receive('disconnect', 'transport close'));
+      await flush(POLL_MS);
+      expect(calls()).toBe(before + 2);
+      await flush(POLL_MS);
+      expect(calls()).toBe(before + 3);
     });
   });
 });

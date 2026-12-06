@@ -1,3 +1,5 @@
+import { isSupabaseTransport } from './realtime-transport';
+
 // Battle writes and matchmaking must reach the long-lived host that runs the
 // sockets and battle timers; see Backend/docs/REALTIME_HOSTING.md.
 // With NEXT_PUBLIC_REALTIME_API_BASE_URL unset, everything behaves as before.
@@ -6,6 +8,8 @@
 export const REALTIME_TIMEOUT_MS = 75_000;
 
 export function realtimeApiBase(): string | undefined {
+  // The Supabase transport runs battles on the REST host; nothing is routed elsewhere.
+  if (isSupabaseTransport()) return undefined;
   const base = process.env.NEXT_PUBLIC_REALTIME_API_BASE_URL?.trim();
   return base || undefined;
 }

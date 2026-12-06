@@ -104,6 +104,9 @@ export const BATTLE_COMPLETE_LOCK_TTL_MS = 20_000;
 /** `startBattle` is a read, a compare-and-set and a read-back. */
 export const BATTLE_START_LOCK_TTL_MS = 10_000;
 
+/** One Supabase Realtime broadcast POST; a hint, so it may fail without harm. */
+export const REALTIME_BROADCAST_TIMEOUT_MS = 3_000;
+
 /** Judge0's breaker deadline. The transport timeouts below must stay under it. */
 export const JUDGE0_BREAKER_TIMEOUT_MS = 15_000;
 

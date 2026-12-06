@@ -102,6 +102,8 @@ async function bearerSub(req) {
   }
 }
 
+let broadcastsRefused = 0;
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, ISSUER);
   if (req.method === 'OPTIONS') return send(req, res, 204);
@@ -156,6 +158,15 @@ const server = http.createServer(async (req, res) => {
       role: body.role,
     });
     return send(req, res, 200, await session(body.sub));
+  }
+
+  // No Realtime here: broadcast hints are refused (counted for the supabase-transport E2E).
+  if (url.pathname === '/realtime/v1/api/broadcast' && req.method === 'POST') {
+    broadcastsRefused += 1;
+    return send(req, res, 503, { error: 'realtime not available locally' });
+  }
+  if (url.pathname === '/__test/broadcasts' && req.method === 'GET') {
+    return send(req, res, 200, { refused: broadcastsRefused });
   }
 
   return send(req, res, 404, {
