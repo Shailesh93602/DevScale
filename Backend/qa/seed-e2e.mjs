@@ -63,7 +63,9 @@ const PROFILES = {
   },
 };
 
-const credentials = resolveTestUsers();
+// With E2E_FAKE_AUTH_URL (qa/local-stack) identities come from the fake auth server, no passwords.
+const FAKE_AUTH_URL = process.env.E2E_FAKE_AUTH_URL;
+const credentials = FAKE_AUTH_URL ? fakeAuthEmails() : resolveTestUsers();
 export const QA_USERS = Object.fromEntries(
   Object.entries(PROFILES).map(([key, profile]) => [
     key,
@@ -71,18 +73,44 @@ export const QA_USERS = Object.fromEntries(
   ])
 );
 
+function fakeAuthEmails() {
+  return Object.fromEntries(
+    Object.keys(PROFILES).map((key) => [
+      key,
+      { email: `${key}@qa.example.com` },
+    ])
+  );
+}
+
+export function fakeAuthSub(key) {
+  const n = Object.keys(PROFILES).indexOf(key) + 1;
+  return `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+}
+
+async function supabaseIdFor(key, u) {
+  if (FAKE_AUTH_URL) return fakeAuthSub(key);
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: u.email,
+    password: u.password,
+  });
+  if (error) throw new Error(`sign-in ${u.email}: ${error.message}`);
+  return data.user.id;
+}
+
 async function seedUsers() {
+  for (const name of ['STUDENT', 'ADMIN', 'MODERATOR']) {
+    await prisma.role.upsert({
+      where: { name },
+      update: {},
+      create: { name, description: name },
+    });
+  }
   const roles = Object.fromEntries(
     (await prisma.role.findMany()).map((r) => [r.name, r.id])
   );
   for (const key of Object.keys(QA_USERS)) {
     const u = QA_USERS[key];
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: u.email,
-      password: u.password,
-    });
-    if (error) throw new Error(`sign-in ${u.email}: ${error.message}`);
-    const supabaseId = data.user.id;
+    const supabaseId = await supabaseIdFor(key, u);
     await prisma.user.upsert({
       where: { supabase_id: supabaseId },
       update: {

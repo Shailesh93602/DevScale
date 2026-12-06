@@ -1,12 +1,14 @@
 // Stand-in for Supabase Auth for the local realtime proof: signs ES256 tokens with a key made at startup,
 // serves its JWKS, /auth/v1/user, token refresh and POST /__test/session {sub,email}. 127.0.0.1 only.
 // Steps: Backend/docs/REALTIME_HOSTING.md, "Local proof".
+import crypto from 'node:crypto';
 import http from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT, jwtVerify } from 'jose';
 
 const PORT = Number(process.env.FAKE_AUTH_PORT || 54399);
 const ISSUER = `http://127.0.0.1:${PORT}/auth/v1`;
 const TTL_SECONDS = 3600;
+const LOCAL_PASSWORD = 'local-qa-password';
 
 const { publicKey, privateKey } = await generateKeyPair('ES256');
 const jwk = {
@@ -27,7 +29,11 @@ function userObject(sub) {
     aud: 'authenticated',
     role: 'authenticated',
     email: p.email,
-    app_metadata: { provider: 'email', providers: ['email'] },
+    app_metadata: {
+      provider: 'email',
+      providers: ['email'],
+      ...(p.role && { role: p.role }),
+    },
     user_metadata: { first_name: p.first_name, last_name: p.last_name },
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
@@ -111,6 +117,17 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/auth/v1/token') {
     const body = await readJson(req);
+    if (url.searchParams.get('grant_type') === 'password') {
+      // Sign-in form: any user registered via /__test/session, with the shared local password.
+      const match = [...users].find(([, p]) => p.email === body.email);
+      if (!match || body.password !== LOCAL_PASSWORD) {
+        return send(req, res, 400, {
+          error: 'invalid_grant',
+          error_description: 'Invalid login credentials',
+        });
+      }
+      return send(req, res, 200, await session(match[0]));
+    }
     const sub = String(body.refresh_token || '').replace(/^rt-/, '');
     if (!users.has(sub)) {
       return send(req, res, 400, { error: 'invalid_grant' });
@@ -118,6 +135,14 @@ const server = http.createServer(async (req, res) => {
     return send(req, res, 200, await session(sub));
   }
   if (url.pathname === '/auth/v1/logout') return send(req, res, 204);
+  if (url.pathname === '/auth/v1/recover') return send(req, res, 200, {});
+  if (url.pathname === '/auth/v1/signup') {
+    // Email confirmation pending: Supabase returns the user and no session.
+    const body = await readJson(req);
+    const sub = crypto.randomUUID();
+    users.set(sub, { email: body.email, first_name: 'New', last_name: 'User' });
+    return send(req, res, 200, { ...userObject(sub), identities: [{}] });
+  }
 
   if (url.pathname === '/__test/session' && req.method === 'POST') {
     const body = await readJson(req);
@@ -128,6 +153,7 @@ const server = http.createServer(async (req, res) => {
       email: body.email,
       first_name: body.first_name || 'Player',
       last_name: body.last_name || 'Local',
+      role: body.role,
     });
     return send(req, res, 200, await session(body.sub));
   }
