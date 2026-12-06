@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { hideLoader, showLoader } from '@/lib/features/loader/loaderSlice';
 import { toast } from 'react-toastify';
-import Navbar from '@/components/Navbar';
 import { IResource } from '@/constants';
 import { useAxiosGet } from '@/hooks/useAxios';
 
@@ -13,21 +12,19 @@ export default function ResourcesPage() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
 
-  const [getUnpublishedTopics] = useAxiosGet<IResource[]>(
-    '/topics/unpublished',
-  );
+  const [getTopics] = useAxiosGet<IResource[]>('/topics');
 
   const dispatch = useDispatch();
 
   const fetchResources = async () => {
     dispatch(showLoader('fetching resources'));
     try {
-      const response = await getUnpublishedTopics();
+      const response = await getTopics();
       const data = response.data;
       setResources(data ?? []);
       setAvailableTags([
         ...new Set(
-          data?.flatMap((resource: { tags: string[] }) => resource.tags),
+          data?.flatMap((resource: { tags?: string[] }) => resource.tags ?? []),
         ),
       ] as string[]);
     } catch (error) {
@@ -65,7 +62,6 @@ export default function ResourcesPage() {
 
   return (
     <>
-      <Navbar />
       <div className="mx-auto bg-background p-6">
         <div className="rounded-lg bg-card p-6 text-card-foreground shadow-md">
           <h1 className="mb-6 text-3xl font-bold text-foreground">

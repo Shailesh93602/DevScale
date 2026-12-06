@@ -1,6 +1,5 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import Navbar from '@/components/Navbar';
 import { toast } from 'react-toastify';
 import { useSanitizedHtml } from '@/lib/sanitize-html';
 import { useAuth } from '@/contexts/AuthContext';
@@ -95,7 +94,6 @@ export default function Article({
   }, [id, initialData]);
   return (
     <>
-      <Navbar />
       <div className="container mx-auto p-6">
         <h1 className="mb-6 text-3xl font-bold">{article?.title}</h1>
         <div className="mb-4">

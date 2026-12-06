@@ -60,7 +60,14 @@ const MyArticles = () => {
 
   return (
     <div className="container mx-auto p-6">
-      <h1 className="mb-6 text-3xl font-bold text-foreground">My Articles</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold text-foreground">My Articles</h1>
+        {articles.length > 0 && (
+          <Button onClick={() => router.push('/create-resource')}>
+            Write an Article
+          </Button>
+        )}
+      </div>
 
       {articles.length === 0 ? (
         <EmptyState

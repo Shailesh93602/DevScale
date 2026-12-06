@@ -1,7 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ get: vi.fn() }));
+const h = vi.hoisted(() => ({ get: vi.fn(), roles: [] as string[] }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    hasAnyRole: (roles: string[]) => roles.some((r) => h.roles.includes(r)),
+  }),
+}));
 vi.mock('@/hooks/useAxios', () => ({
   useAxiosGet: () => [h.get, { isLoading: false }],
 }));
@@ -44,5 +49,19 @@ describe('RoadmapsPage', () => {
       (cfg.params as URLSearchParams).get('page'),
     );
     expect(pages.every((p) => p === '1')).toBe(true);
+  });
+
+  // POST /roadmaps is ADMIN/MODERATOR only; a student's "Create Roadmap" could only 403.
+  it.each([
+    [['STUDENT'], false],
+    [['MODERATOR'], true],
+  ])('roles %j see a Create Roadmap button: %s', async (roles, visible) => {
+    h.roles = roles;
+    h.get.mockResolvedValue({ success: true, message: '', data: [], meta: {} });
+    render(<RoadmapsPage />);
+    await waitFor(() => expect(h.get).toHaveBeenCalled());
+    expect(!!screen.queryByRole('button', { name: 'Create Roadmap' })).toBe(
+      visible,
+    );
   });
 });

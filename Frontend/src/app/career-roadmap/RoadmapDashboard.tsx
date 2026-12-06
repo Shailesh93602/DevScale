@@ -55,7 +55,7 @@ function DiscoverTab({ s }: { s: S }) {
           icon={Sparkles}
           title="No roadmaps available yet"
           description="Be the first to create a roadmap and share your knowledge with the community."
-          action={<CreateButton s={s} />}
+          action={s.canCreate ? <CreateButton s={s} /> : undefined}
         />
       )}
     </>
@@ -93,7 +93,7 @@ const RoadmapPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <RoadmapHero
-        onCreate={() => s.setIsCreateModalOpen(true)}
+        onCreate={s.canCreate ? () => s.setIsCreateModalOpen(true) : undefined}
         onExplore={() => s.router.push('/career-roadmap/roadmaps')}
       />
 

@@ -176,6 +176,14 @@ new Redis is the only fix.
 
 ---
 
+### 2026-12-06 — QA pass: live smoke, logged-in local E2E, fixes (branch `fix/qa-2026-12`, not merged)
+
+| Item | Files | Status |
+|------|-------|--------|
+| Feature × check matrix and what a live visitor saw: `docs/QA_TEST_PLAN.md`. Live smoke (anonymous, read-only, 2 widths × 2 themes) `Frontend/tests/live/` + `playwright.live.config.ts`. Logged-in E2E on a local stack (fake Supabase auth with password grant and roles, pg17 `eduscale_qa_e2e`, Redis DB 7, backend with Socket.io, ports 3401–3403) `Frontend/e2e-local/` + `Backend/qa/local-stack/run-local-stack.sh`; how to run: `Frontend/e2e-local/README.md`. Fixed: roadmap list filters sent values the API 400s, and the filter row overflowed a phone; the logger threw on AxiosError meta (Run Code printed "Converting circular structure"), and a rejected Judge0 key answered 401, which signs the user out (now 503); "Write an Article" listed ADMIN-only topics and existed only in the empty state; four pages drew a second navbar; three nested a second `<main>`; the admin Moderation tab and "Articles" count read the unwritten `Content` table; students were offered roadmap creation the API refuses; like/bookmark counts reset on enrolling; `/placement-preparation` hydration error (nested `<a>`) | see `docs/QA_TEST_PLAN.md` | ⏳ Branch pushed |
+
+---
+
 ## Remaining P0 Blockers (as of end of Session 3)
 
 ### Phase 1 — Infrastructure

@@ -52,14 +52,14 @@ export function PublicRoadmaps({ featured, trending }: PublicRoadmapsProps) {
           </h1>
           <p className="mt-6 text-lg leading-8 text-muted-foreground">
             Structured roadmaps you can read right now, without an account. Sign
-            in when you want to enrol, track progress, or build your own.
+            in when you want to enrol and track your progress.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <Button asChild className="gap-2 px-6 py-6 text-base">
               <Link href={SIGN_IN_TO_CREATE}>
                 <LogIn className="h-4 w-4" aria-hidden="true" />
-                Sign in to create a roadmap
+                Sign in to track your progress
               </Link>
             </Button>
             <Button

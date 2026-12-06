@@ -14,7 +14,7 @@ export const metadata: Metadata = {
  */
 export default function SettingsPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <header className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -23,6 +23,6 @@ export default function SettingsPage() {
       </header>
 
       <ApiKeySettings />
-    </main>
+    </div>
   );
 }

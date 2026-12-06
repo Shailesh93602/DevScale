@@ -126,10 +126,14 @@ async function _executeCodeRaw(
   } catch (error: unknown) {
     logger.error('Code execution error:', error);
 
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
+    // Our Judge0 key failed, not the user's session: a 401 here signs the user out in the frontend.
+    if (
+      axios.isAxiosError(error) &&
+      [401, 403].includes(error.response?.status ?? 0)
+    ) {
       throw createAppError(
-        'Code execution API key is missing or invalid. Please check your Backend .env file.',
-        401
+        'Code execution is not available on this server right now.',
+        503
       );
     }
 

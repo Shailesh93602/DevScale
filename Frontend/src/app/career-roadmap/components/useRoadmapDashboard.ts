@@ -11,6 +11,8 @@ import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import { debounce } from 'lodash';
 import { useAxiosGet } from '@/hooks/useAxios';
+import { useAuth } from '@/contexts/AuthContext';
+import { ROADMAP_AUTHOR_ROLES } from '@/lib/roadmap-permissions';
 import { useIntersection } from '@/hooks/useIntersection';
 import { useRoadmaps, RoadmapFilters } from '@/hooks/useRoadmapApi';
 import { logger } from '@/lib/logger';
@@ -217,6 +219,8 @@ export function useRoadmapDashboard(
   const currentUser = useSelector(
     (state: { user: { user: { id?: string } } }) => state?.user?.user,
   );
+  const { hasAnyRole } = useAuth();
+  const canCreate = hasAnyRole(ROADMAP_AUTHOR_ROLES);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -254,11 +258,11 @@ export function useRoadmapDashboard(
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const searchParams = new URLSearchParams(window.location.search);
-      if (searchParams.get('create') === 'true') {
+      if (canCreate && searchParams.get('create') === 'true') {
         setIsCreateModalOpen(true);
       }
     }
-  }, []);
+  }, [canCreate]);
 
   // Fetch categories only once on component mount
   useEffect(() => {
@@ -345,6 +349,7 @@ export function useRoadmapDashboard(
 
   return {
     router,
+    canCreate,
     isCreateModalOpen,
     setIsCreateModalOpen,
     categories,

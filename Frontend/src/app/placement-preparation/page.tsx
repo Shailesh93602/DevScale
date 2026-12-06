@@ -137,7 +137,11 @@ export default function PlacementPreparation() {
 
       <div className="mb-8 rounded-lg bg-lightSecondary p-6 shadow">
         <h2 className="mb-4 text-2xl font-semibold">Practice Tests</h2>
-        <PinContainer title="coding-challenges" href="/coding-challenges">
+        <PinContainer
+          title="coding-challenges"
+          href="/coding-challenges"
+          containerClassName="mx-auto flex w-fit justify-center"
+        >
           <div className="flex h-[20rem] w-[20rem] basis-full flex-col p-4 tracking-tight sm:basis-1/2">
             <h3 className="!m-0 max-w-xs !pb-2 text-base font-bold">
               EduScale
