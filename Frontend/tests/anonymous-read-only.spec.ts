@@ -28,7 +28,7 @@ test.describe('anonymous read-only view', () => {
     // The visitor banner is the sign-in affordance that replaces every 401.
     await expect(page.getByText(/browsing as a visitor/i)).toBeVisible();
     await expect(
-      page.getByRole('link', { name: /Sign in to create a roadmap/i }),
+      page.getByRole('link', { name: /Sign in to track your progress/i }),
     ).toHaveAttribute('href', /\/auth\/login\?callbackUrl=/);
   });
 

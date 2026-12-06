@@ -32,6 +32,12 @@ import RoadmapCard, {
 } from '@/components/Roadmap/RoadmapCard';
 import Image from 'next/image';
 import { roadmapAuthorName } from '@/lib/roadmap-author';
+import { useAuth } from '@/contexts/AuthContext';
+import { ROADMAP_AUTHOR_ROLES } from '@/lib/roadmap-permissions';
+import {
+  ROADMAP_DIFFICULTY_OPTIONS,
+  ROADMAP_SORT_OPTIONS,
+} from '@/lib/roadmap-filters';
 
 // Use the shared type
 type IRoadmap = RoadmapType;
@@ -174,6 +180,8 @@ const RoadmapsPage = () => {
   const [hasMore, setHasMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
+  const { hasAnyRole } = useAuth();
+  const canCreate = hasAnyRole(ROADMAP_AUTHOR_ROLES);
   const [sortBy, setSortBy] = useState<string>('popular');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
@@ -287,18 +295,20 @@ const RoadmapsPage = () => {
                   : 'Discover roadmaps created by industry experts'}
             </p>
           </div>
-          <Button
-            onClick={() =>
-              (window.location.href = '/career-roadmap?create=true')
-            }
-            className="flex-shrink-0"
-          >
-            Create Roadmap
-          </Button>
+          {canCreate && (
+            <Button
+              onClick={() =>
+                (window.location.href = '/career-roadmap?create=true')
+              }
+              className="flex-shrink-0"
+            >
+              Create Roadmap
+            </Button>
+          )}
         </div>
 
-        <div className="mb-6 flex items-center gap-4">
-          <div className="relative flex-1">
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <div className="relative w-full sm:w-auto sm:flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search roadmaps..."
@@ -315,9 +325,11 @@ const RoadmapsPage = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Difficulties</SelectItem>
-              <SelectItem value="beginner">Beginner</SelectItem>
-              <SelectItem value="intermediate">Intermediate</SelectItem>
-              <SelectItem value="advanced">Advanced</SelectItem>
+              {ROADMAP_DIFFICULTY_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select value={sortBy} onValueChange={handleSortChange}>
@@ -325,10 +337,11 @@ const RoadmapsPage = () => {
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="popular">Most Popular</SelectItem>
-              <SelectItem value="recent">Recently Added</SelectItem>
-              <SelectItem value="rating">Highest Rated</SelectItem>
-              <SelectItem value="enrolled">Most Enrolled</SelectItem>
+              {ROADMAP_SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Button

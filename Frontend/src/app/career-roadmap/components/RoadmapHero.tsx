@@ -6,7 +6,8 @@ export function RoadmapHero({
   onCreate,
   onExplore,
 }: {
-  onCreate: () => void;
+  /** Omitted for roles the API refuses a create from. */
+  onCreate?: () => void;
   onExplore: () => void;
 }) {
   return (
@@ -37,12 +38,14 @@ export function RoadmapHero({
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Button
-              className="group flex items-center gap-2 px-6 py-6 text-base"
-              onClick={onCreate}
-            >
-              <Plus size={18} /> Create Roadmap
-            </Button>
+            {onCreate && (
+              <Button
+                className="group flex items-center gap-2 px-6 py-6 text-base"
+                onClick={onCreate}
+              >
+                <Plus size={18} /> Create Roadmap
+              </Button>
+            )}
             <Button
               className="group flex items-center gap-2 px-6 py-6 text-base"
               onClick={onExplore}

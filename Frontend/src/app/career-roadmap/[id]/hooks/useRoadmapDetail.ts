@@ -100,13 +100,15 @@ export const useRoadmapDetail = (
       const response = await enrollInRoadmap({ roadmapId: careerId });
       if (response?.success) {
         toast.success("Awesome! You're now enrolled ✨");
-        if (roadmapDetails) {
-          setRoadmapDetails({
-            ...roadmapDetails,
-            isEnrolled: true,
-            enrollmentCount: (roadmapDetails.enrollmentCount || 0) + 1,
-          });
-        }
+        setRoadmapDetails((prev) =>
+          prev
+            ? {
+                ...prev,
+                isEnrolled: true,
+                enrollmentCount: (prev.enrollmentCount || 0) + 1,
+              }
+            : prev,
+        );
       } else {
         toast.error('Unable to enrol you in this roadmap. Please try again.');
       }
@@ -155,6 +157,22 @@ export const useRoadmapDetail = (
       }
 
       await action(careerId);
+      // Commit it: any later roadmapDetails change (enrolling) re-seeds the optimistic state from here.
+      setRoadmapDetails((prev) => {
+        if (!prev) return prev;
+        return type === 'like'
+          ? {
+              ...prev,
+              isLiked: !prev.isLiked,
+              likesCount: prev.likesCount + (prev.isLiked ? -1 : 1),
+            }
+          : {
+              ...prev,
+              isBookmarked: !prev.isBookmarked,
+              bookmarksCount:
+                prev.bookmarksCount + (prev.isBookmarked ? -1 : 1),
+            };
+      });
     } catch {
       if (roadmapDetails) {
         setOptimisticState({
