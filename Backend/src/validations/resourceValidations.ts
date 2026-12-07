@@ -6,7 +6,10 @@ export const createResourceValidation = Joi.object({
   content: Joi.string().min(1).required(),
   type: Joi.string().min(1).max(60).required(),
   description: Joi.string().max(2000).allow('').optional(),
-  url: Joi.string().uri().allow('').optional(),
+  url: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .allow('')
+    .optional(),
   category: Joi.string().max(60).allow('').optional(),
   difficulty: Joi.string().max(40).allow('').optional(),
   language: Joi.string().max(40).allow('').optional(),

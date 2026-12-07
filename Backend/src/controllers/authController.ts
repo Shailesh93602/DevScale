@@ -19,6 +19,16 @@ const TOKEN_BLOCKLIST_PREFIX = 'eduscale:auth:blocklist:';
 const REFRESH_COOKIE = 'sb-refresh-token';
 const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
 
+// One set of attributes for setting AND clearing: a browser removes a cookie
+// only when the clear names the same path it was set on.
+const refreshCookieOptions = () =>
+  ({
+    httpOnly: true,
+    secure: useSecureCookies(),
+    sameSite: 'strict',
+    path: '/api/v1/auth',
+  }) as const;
+
 const tokenBloclistKey = (token: string) =>
   TOKEN_BLOCKLIST_PREFIX +
   crypto.createHash('sha256').update(token).digest('hex');
@@ -84,7 +94,7 @@ export const refreshToken = async (
 
     if (error || !data.session) {
       // Clear the stale cookie so the client doesn't loop
-      res.clearCookie(REFRESH_COOKIE);
+      res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
       await recordAuthFailure(req);
       logger.warn('Refresh token invalid or expired', {
         error: error?.message,
@@ -108,11 +118,8 @@ export const refreshToken = async (
 
     // Rotate: replace old cookie with new refresh token
     res.cookie(REFRESH_COOKIE, newRefresh, {
-      httpOnly: true,
-      secure: useSecureCookies(),
-      sameSite: 'strict',
+      ...refreshCookieOptions(),
       maxAge: REFRESH_COOKIE_MAX_AGE,
-      path: '/api/v1/auth',
     });
 
     logger.info('Token refreshed', { userId: data.user?.id });
@@ -143,11 +150,8 @@ export const setRefreshCookie = async (
     }
 
     res.cookie(REFRESH_COOKIE, refresh_token, {
-      httpOnly: true,
-      secure: useSecureCookies(),
-      sameSite: 'strict',
+      ...refreshCookieOptions(),
       maxAge: REFRESH_COOKIE_MAX_AGE,
-      path: '/api/v1/auth',
     });
 
     res.json({ success: true });

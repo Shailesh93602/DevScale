@@ -6,13 +6,15 @@ type Handler = (...args: unknown[]) => unknown;
 const processors = new Map<string, Handler>();
 const listeners = new Map<string, Handler>();
 const dlqAdds: unknown[] = [];
+const queueAdds: Array<{ data: unknown; opts: unknown }> = [];
 
 jest.mock('bull', () =>
   jest.fn().mockImplementation((...args: unknown[]) => {
     const name = String(args[0]);
     return {
-      add: async (data: unknown) => {
+      add: async (data: unknown, opts?: unknown) => {
         if (name === 'email-dlq') dlqAdds.push(data);
+        if (name === 'email-queue') queueAdds.push({ data, opts });
       },
       process: (fn: Handler) => processors.set(name, fn),
       on: (event: string, fn: Handler) => listeners.set(`${name}:${event}`, fn),
@@ -34,7 +36,7 @@ jest.mock('../../lib/prisma', () => ({
 const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() };
 jest.mock('../../utils/logger', () => ({ __esModule: true, default: logger }));
 
-import '../../utils/emailService';
+import { sendEmail } from '../../utils/emailService';
 
 const ADDRESS = 'alice.recipient@example.com';
 const TOKEN = 'tok_8f2c1e9d';
@@ -108,9 +110,24 @@ describe('email queue logging', () => {
     );
 
     expect(dlqAdds).toHaveLength(1);
+    // The dead-letter job lives in Redis until someone clears it by hand; it
+    // points at the failed job instead of copying the address and the body.
+    const dlq = JSON.stringify(dlqAdds);
+    expect(dlq).toContain('job-41');
+    expect(dlq).not.toContain(ADDRESS);
+    expect(dlq).not.toContain(TOKEN);
     const out = logged();
     expect(out).toContain('job-41');
     expect(out).not.toContain(ADDRESS);
     expect(out).not.toContain(TOKEN);
+  });
+
+  it('a delivered job is removed from Redis, body and all', async () => {
+    queueAdds.length = 0;
+    await sendEmail(jobData);
+    expect(queueAdds).toHaveLength(1);
+    expect(queueAdds[0].opts).toEqual(
+      expect.objectContaining({ removeOnComplete: true })
+    );
   });
 });

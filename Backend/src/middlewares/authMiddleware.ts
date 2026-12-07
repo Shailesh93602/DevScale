@@ -4,6 +4,7 @@ import { createAppError } from '../utils/errorHandler.js';
 import logger from '../utils/logger.js';
 import prisma from '../lib/prisma.js';
 import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { redis } from '../services/cacheService.js';
 import { verifySupabaseToken } from '../utils/verifySupabaseToken.js';
 import { hasRole } from '../utils/requestRole.js';
@@ -43,15 +44,30 @@ const getAuthCache = async (token: string): Promise<AuthCacheData | null> => {
   }
 };
 
+/**
+ * Seconds the cache entry may live: the normal window, cut to what is left of
+ * the token. A cache hit skips verification, so an entry that outlived its
+ * token kept an expired token working for up to the full window. A token whose
+ * `exp` cannot be read (or has passed) is not cached.
+ */
+const authCacheTtl = (token: string): number => {
+  const exp = (jwt.decode(token) as { exp?: unknown } | null)?.exp;
+  if (typeof exp !== 'number') return 0;
+  const left = Math.floor(exp - Date.now() / 1000);
+  return Math.max(0, Math.min(AUTH_CACHE_TTL_SECONDS, left));
+};
+
 const setAuthCache = async (
   token: string,
   user: SupabaseUser,
   userData: Request['user']
 ) => {
   try {
+    const ttl = authCacheTtl(token);
+    if (ttl <= 0) return;
     await redis.setex(
       tokenCacheKey(token),
-      AUTH_CACHE_TTL_SECONDS,
+      ttl,
       JSON.stringify({ user, userData })
     );
   } catch {
@@ -236,6 +252,8 @@ export const optionalAuthMiddleware = async (
   try {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return next();
+    // A logged-out token is anonymous here too, not the user it used to be.
+    if (await isTokenBlocklisted(token)) return next();
 
     const cached = await getAuthCache(token);
     if (cached) {

@@ -155,7 +155,10 @@ describe('authMiddleware', () => {
     } as never);
     mockPrisma.user.findUnique.mockResolvedValue(MOCK_DB_USER as never);
 
-    const req = makeReq();
+    // A real-shaped token: the cache entry's lifetime is read from its exp.
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = `e30.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.sig`;
+    const req = makeReq({ headers: { authorization: `Bearer ${token}` } });
     await authMiddleware(req, res, next as NextFunction);
 
     expect(req.user).toEqual(MOCK_DB_USER);

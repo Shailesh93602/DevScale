@@ -47,6 +47,10 @@ const transporter = nodemailer.createTransport({
 export const sendEmail = async (data: EmailData): Promise<void> => {
   // Add email to queue
   await emailQueue.add(data, {
+    // Bull keeps completed jobs, data included, until told otherwise: every
+    // delivered message (address, and a verification link's token) stayed in
+    // Redis indefinitely. A failed job is kept for the DLQ review below.
+    removeOnComplete: true,
     attempts: 3,
     backoff: {
       type: 'exponential',
@@ -85,10 +89,11 @@ emailQueue.on('failed', async (job, error) => {
     logger.error(
       `Job ${job.id} definitively failed. Moving to DLQ. Error: ${redactAddresses(error.message)}`
     );
+    // A pointer to the failed job (still in this queue's failed set), not a
+    // second copy of its address and body.
     await emailDLQ.add({
       originalJobId: job.id,
-      data: job.data,
-      error: error.message,
+      error: redactAddresses(error.message),
       attemptsMade: job.attemptsMade,
       failedAt: new Date(),
     });

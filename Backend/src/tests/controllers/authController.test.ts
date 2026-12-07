@@ -192,7 +192,13 @@ describe('AuthController', () => {
       await refreshToken(req, res, next as NextFunction);
 
       expect(recordAuthFailure).toHaveBeenCalled();
-      expect(res.clearCookie).toHaveBeenCalledWith('sb-refresh-token');
+      // A browser deletes a cookie only when name AND path match the one it
+      // holds. The cookie is set on /api/v1/auth; clearing it on the default
+      // path "/" left the stale token in place.
+      expect(res.clearCookie).toHaveBeenCalledWith(
+        'sb-refresh-token',
+        expect.objectContaining({ path: '/api/v1/auth', httpOnly: true })
+      );
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({ statusCode: 401 })
       );

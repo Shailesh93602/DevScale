@@ -24,9 +24,15 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
       from: process.env.SMTP_FROM,
       ...options,
     });
-    logger.info('Email sent successfully', { to: options.to });
+    // No address in the logs: not here, and not via the SMTP error, whose
+    // message quotes the recipient on a rejection. The code says what failed.
+    logger.info('Email sent successfully', { subject: options.subject });
   } catch (error) {
-    logger.error('Failed to send email:', error);
+    const { code, responseCode } = error as {
+      code?: string;
+      responseCode?: number;
+    };
+    logger.error('Failed to send email', { code, responseCode });
     throw error;
   }
 }
