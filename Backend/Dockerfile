@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
+# package.json depends on file:vendor/htmlparser2; .npmrc makes npm copy it.
+COPY .npmrc ./
+COPY vendor ./vendor
 RUN npm ci
 COPY tsconfig.json ./
 COPY scripts ./scripts
